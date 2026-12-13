@@ -193,7 +193,17 @@ fn all() {
 fn blend_mode_source() {
   let mut state = State::new();
   state.filter.field = Field::Texture;
-  state.filter.media = Some(Media::new().text("😀").into());
+  state.filter.media = Some(
+    Media::new()
+      .image(ImageData {
+        alpha_type: peniko::ImageAlphaType::Alpha,
+        data: vec![255, 128, 0, 255, 255, 128, 0, 255].into(),
+        format: peniko::ImageFormat::Rgba8,
+        height: 1,
+        width: 2,
+      })
+      .into(),
+  );
   state.filter.blend_mode = BlendMode::Source;
   state.push();
   Test::new(name!()).state(state).run();
@@ -204,7 +214,17 @@ fn blend_mode_source() {
 fn blend_mode_source_invert() {
   let mut state = State::new();
   state.filter.field = Field::Texture;
-  state.filter.media = Some(Media::new().text("😀").into());
+  state.filter.media = Some(
+    Media::new()
+      .image(ImageData {
+        alpha_type: peniko::ImageAlphaType::Alpha,
+        data: vec![255, 128, 0, 255, 255, 128, 0, 255].into(),
+        format: peniko::ImageFormat::Rgba8,
+        height: 1,
+        width: 2,
+      })
+      .into(),
+  );
   state.filter.blend_mode = BlendMode::Source;
   state.invert().push();
   Test::new(name!()).state(state).run();

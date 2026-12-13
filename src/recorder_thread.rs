@@ -24,11 +24,7 @@ impl RecorderThread {
     let (tx, rx) = mpsc::channel();
 
     let handle = thread_spawn("recorder", move || {
-      loop {
-        let Ok((frame, image, sound)) = rx.recv() else {
-          break;
-        };
-
+      while let Ok((frame, image, sound)) = rx.recv() {
         recorder.frame(frame, image, sound)?;
       }
 

@@ -44,11 +44,7 @@ impl Script {
       return default();
     };
 
-    self
-      .commands
-      .get(&position)
-      .map(Vec::as_slice)
-      .unwrap_or_default()
+    self.commands.get(&position).map_or_default(Vec::as_slice)
   }
 }
 

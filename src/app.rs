@@ -402,8 +402,7 @@ impl App {
     let commands = self
       .script
       .as_ref()
-      .map(|script| script.tick(tick))
-      .unwrap_or_default()
+      .map_or_default(|script| script.tick(tick))
       .to_vec();
 
     for CommandEntry { name, command } in commands {
