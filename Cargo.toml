@@ -15,11 +15,11 @@ identifier = "com.rodarmor.device"
 
 [dependencies]
 anyhow = "1.0.100"
-audioadapter = "2.0.0"
+audioadapter = "5.0.0"
 boilerplate = { version = "1.1.0", features = ["reload"]}
 camino = { version = "1.2.1", features = ["serde1"] }
 clap = { version = "4.5.21", features = ["derive"] }
-cpal = { version = "0.16.0", features = ["audio_thread_priority"] }
+cpal = { version = "0.18.2", features = ["realtime-dbus"] }
 env_logger = "0.11.0"
 fundsp = "0.23.0"
 hound = "3.5.1"
@@ -27,33 +27,33 @@ image = "0.25.9"
 indicatif = "0.18.3"
 libc = "0.2.178"
 log = "0.4.22"
-midir = "0.10.1"
+midir = "0.11.2"
 midly = "0.5.3"
-nalgebra = "0.34.1"
+nalgebra = "0.35.0"
 parley = "0.7.0"
 png = "0.18.0"
-pollster = "0.4.0"
-rand = "0.9.2"
+pollster = "1.0.0"
+rand = "0.10.5"
 regex = "1.11.1"
-rubato = "1.0.0"
+rubato = "5.0.0"
 rustfft = "6.2.0"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_yaml = "0.9.34"
-signal-hook = { version = "0.3.18", default-features = false }
-snafu = "0.8.5"
-strum = { version = "0.27.1", features = ["derive"] }
-tabled = "0.20.0"
+signal-hook = { version = "0.4.6", default-features = false }
+snafu = "0.9.2"
+strum = { version = "0.28.0", features = ["derive"] }
+tabled = "0.22.0"
 tempfile = "3.17.1"
 ucd-parse = "0.1.13"
 usized = { version = "0.0.2", default-features = false, features = ["64bit"] }
 vello = "0.6.0"
-walkdir = "2.5.0"
+walkdir = "3.1.1"
 wgpu = "26.0.1"
 winit = "0.30.5"
 
 [build-dependencies]
 quote = "1.0.0"
-syn = "2.0.0"
+syn = "3.0.0"
 
 [dev-dependencies]
 assert_float_eq = "1.2.0"

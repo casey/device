@@ -20,38 +20,43 @@ pub(crate) enum Error {
   #[snafu(display("failed to build audio input stream"))]
   AudioBuildInputStream {
     backtrace: Option<Backtrace>,
-    source: cpal::BuildStreamError,
+    source: cpal::Error,
   },
   #[snafu(display("failed to get default audio output stream"))]
   AudioBuildOutputStream {
     backtrace: Option<Backtrace>,
-    source: cpal::BuildStreamError,
+    source: cpal::Error,
   },
   #[snafu(display("failed to get default audio input device"))]
   AudioDefaultInputDevice { backtrace: Option<Backtrace> },
   #[snafu(display("failed to get default audio output device"))]
   AudioDefaultOutputDevice { backtrace: Option<Backtrace> },
-  #[snafu(display("failed to get audio device name"))]
-  AudioDeviceName {
+  #[snafu(display("failed to get audio device description"))]
+  AudioDeviceDescription {
     backtrace: Option<Backtrace>,
-    source: cpal::DeviceNameError,
+    source: cpal::Error,
   },
   #[snafu(display("failed to enumerate audio devices"))]
   AudioDevices {
     backtrace: Option<Backtrace>,
-    source: cpal::DevicesError,
+    source: cpal::Error,
+  },
+  #[snafu(display("failed to play audio output stream"))]
+  AudioPlayOutputStream {
+    backtrace: Option<Backtrace>,
+    source: cpal::Error,
   },
   #[snafu(display("failed to play audio input stream"))]
   AudioPlayStream {
     backtrace: Option<Backtrace>,
-    source: cpal::PlayStreamError,
+    source: cpal::Error,
   },
   #[snafu(display("failed to get supported stream config"))]
   AudioSupportedStreamConfig { backtrace: Option<Backtrace> },
   #[snafu(display("failed to get supported stream configs"))]
   AudioSupportedStreamConfigs {
     backtrace: Option<Backtrace>,
-    source: cpal::SupportedStreamConfigsError,
+    source: cpal::Error,
   },
   #[snafu(display("app command {command} cannot be used in capture subcommand"))]
   CaptureScriptAppCommand {

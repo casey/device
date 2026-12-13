@@ -98,7 +98,7 @@ use {
     Rotation2, Translation2, Translation3, Unit, UnitQuaternion, Vector2, matrix, vector,
   },
   parley::{FontContext, FontFamily, FontStack, FontWeight, GenericFamily, LayoutContext},
-  rand::{Rng, SeedableRng, prelude::SliceRandom, rngs::SmallRng, seq::IndexedRandom},
+  rand::{RngExt, SeedableRng, prelude::SliceRandom, rngs::SmallRng, seq::IndexedRandom},
   regex::{Regex, RegexBuilder},
   rubato::Resampler,
   rustfft::{FftPlanner, num_complex::Complex},

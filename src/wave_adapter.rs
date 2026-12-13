@@ -8,7 +8,7 @@ impl WaveAdapter {
   }
 }
 
-impl Adapter<'static, f32> for WaveAdapter {
+unsafe impl Adapter<f32> for WaveAdapter {
   fn channels(&self) -> usize {
     self.0.channels()
   }
@@ -22,7 +22,7 @@ impl Adapter<'static, f32> for WaveAdapter {
   }
 }
 
-impl AdapterMut<'static, f32> for WaveAdapter {
+unsafe impl AdapterMut<f32> for WaveAdapter {
   unsafe fn write_sample_unchecked(&mut self, channel: usize, frame: usize, value: &f32) -> bool {
     self.0.set(channel, frame, *value);
     false

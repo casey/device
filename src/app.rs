@@ -209,7 +209,7 @@ impl App {
       SupportedBufferSize::Unknown => BufferSize::Default,
     };
 
-    let mut tap = Tap::new(&options, stream_config.sample_rate.0);
+    let mut tap = Tap::new(&options, stream_config.sample_rate);
 
     tap.pause();
 
