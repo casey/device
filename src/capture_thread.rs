@@ -7,7 +7,7 @@ pub(crate) struct CaptureThread {
 
 impl CaptureThread {
   fn capture(capture: Capture) {
-    let view = capture.buffer.get_mapped_range(..);
+    let view = capture.buffer.get_mapped_range(..).unwrap();
 
     let bytes_per_row = capture.size.x.get().into_usize() * COLOR_CHANNELS;
 

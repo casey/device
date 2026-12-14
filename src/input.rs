@@ -41,7 +41,7 @@ impl Input {
 
     let stream = device
       .build_input_stream(
-        &stream_config,
+        stream_config,
         {
           let samples = samples.clone();
           move |data: &[f32], _: &cpal::InputCallbackInfo| {
@@ -65,7 +65,7 @@ impl Input {
     Ok(Self {
       format: SoundFormat {
         channels: stream_config.channels,
-        sample_rate: stream_config.sample_rate.0,
+        sample_rate: stream_config.sample_rate,
       },
       samples,
       stream,

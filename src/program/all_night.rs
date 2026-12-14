@@ -103,9 +103,7 @@ impl Callback for AllNight {
       media: Some(
         Media::new()
           .text(c)
-          .font_stack(FontStack::Single(FontFamily::Named(Cow::Borrowed(
-            "Last Resort Private",
-          ))))
+          .font_family(FontFamily::named("Last Resort Private"))
           .handle(),
       ),
       position_response: Transformation2 {

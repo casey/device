@@ -95,7 +95,6 @@ impl Tap {
       sample_rate,
       self.format.sample_rate.into_usize(),
       1024,
-      2,
       input.channels(),
       FixedSync::Both,
     )
@@ -224,7 +223,7 @@ impl Tap {
 
     let stream = output_device
       .build_output_stream(
-        stream_config,
+        *stream_config,
         move |data: &mut [f32], _info| {
           backend.lock().unwrap().write(data);
         },
@@ -232,6 +231,8 @@ impl Tap {
         None,
       )
       .context(error::AudioBuildOutputStream)?;
+
+    stream.play().context(error::AudioPlayOutputStream)?;
 
     self.stream = Some(stream);
 

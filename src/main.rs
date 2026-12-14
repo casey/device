@@ -97,8 +97,8 @@ use {
   nalgebra::{
     Rotation2, Translation2, Translation3, Unit, UnitQuaternion, Vector2, matrix, vector,
   },
-  parley::{FontContext, FontFamily, FontStack, FontWeight, GenericFamily, LayoutContext},
-  rand::{Rng, SeedableRng, prelude::SliceRandom, rngs::SmallRng, seq::IndexedRandom},
+  parley::{FontContext, FontFamily, FontFamilyName, FontWeight, GenericFamily, LayoutContext},
+  rand::{RngExt, SeedableRng, prelude::SliceRandom, rngs::SmallRng, seq::IndexedRandom},
   regex::{Regex, RegexBuilder},
   rubato::Resampler,
   rustfft::{FftPlanner, num_complex::Complex},
@@ -142,16 +142,16 @@ use {
     AddressMode, BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout,
     BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingResource, BindingType, Buffer,
     BufferBinding, BufferBindingType, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT,
-    CommandEncoder, CommandEncoderDescriptor, DeviceDescriptor, Extent3d, Features, FilterMode,
-    FragmentState, ImageSubresourceRange, Instance, Limits, LoadOp, MapMode, MemoryHints,
-    MultisampleState, Operations, Origin3d, PipelineCompilationOptions, PipelineLayout,
-    PipelineLayoutDescriptor, PowerPreference, PrimitiveState, Queue, RenderPass,
-    RenderPassColorAttachment, RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor,
-    RequestAdapterOptions, Sampler, SamplerBindingType, SamplerDescriptor, ShaderModuleDescriptor,
-    ShaderSource, ShaderStages, StoreOp, Surface, SurfaceConfiguration, TexelCopyBufferInfo,
-    TexelCopyBufferLayout, TexelCopyTextureInfo, Texture, TextureAspect, TextureDescriptor,
-    TextureDimension, TextureFormat, TextureSampleType, TextureUsages, TextureView,
-    TextureViewDescriptor, TextureViewDimension, Trace, VertexState,
+    CommandEncoder, CommandEncoderDescriptor, CurrentSurfaceTexture, DeviceDescriptor,
+    ExperimentalFeatures, Extent3d, Features, FilterMode, FragmentState, ImageSubresourceRange,
+    Instance, Limits, LoadOp, MapMode, MemoryHints, MultisampleState, Operations, Origin3d,
+    PipelineCompilationOptions, PipelineLayout, PipelineLayoutDescriptor, PowerPreference,
+    PrimitiveState, Queue, RenderPass, RenderPassColorAttachment, RenderPassDescriptor,
+    RenderPipeline, RenderPipelineDescriptor, RequestAdapterOptions, Sampler, SamplerBindingType,
+    SamplerDescriptor, ShaderModuleDescriptor, ShaderSource, ShaderStages, StoreOp, Surface,
+    SurfaceConfiguration, TexelCopyBufferInfo, TexelCopyBufferLayout, TexelCopyTextureInfo,
+    Texture, TextureAspect, TextureDescriptor, TextureDimension, TextureFormat, TextureSampleType,
+    TextureUsages, TextureView, TextureViewDescriptor, TextureViewDimension, Trace, VertexState,
   },
   winit::{
     application::ApplicationHandler,
@@ -255,13 +255,13 @@ const MIB: usize = KIB << 10;
 const AUDIO: &str = "audio.wav";
 const COLOR_CHANNELS: usize = 4;
 const DEFAULT_BUFFER_SIZE: u32 = 128;
-const DEFAULT_FONT_STACK: FontStack<'static> = FontStack::List(Cow::Borrowed(&[
-  FontFamily::Named(Cow::Borrowed("Helvetica Neue")),
-  FontFamily::Generic(GenericFamily::SansSerif),
-  FontFamily::Named(Cow::Borrowed("Apple Color Emoji")),
-  FontFamily::Named(Cow::Borrowed("Apple Symbols")),
-  FontFamily::Named(Cow::Borrowed("Zapf Dingbats")),
-  FontFamily::Named(Cow::Borrowed("Last Resort")),
+const DEFAULT_FONT_FAMILY: FontFamily<'static> = FontFamily::List(Cow::Borrowed(&[
+  FontFamilyName::Named(Cow::Borrowed("Helvetica Neue")),
+  FontFamilyName::Generic(GenericFamily::SansSerif),
+  FontFamilyName::Named(Cow::Borrowed("Apple Color Emoji")),
+  FontFamilyName::Named(Cow::Borrowed("Apple Symbols")),
+  FontFamilyName::Named(Cow::Borrowed("Zapf Dingbats")),
+  FontFamilyName::Named(Cow::Borrowed("Last Resort")),
 ]));
 const DEFAULT_FPS: NonZeroU32 = NonZeroU32::new(60).unwrap();
 const DEFAULT_RESOLUTION: NonZeroU32 = NonZeroU32::new(1024).unwrap();

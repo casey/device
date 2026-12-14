@@ -62,6 +62,7 @@ impl Renderer {
       })],
       depth_stencil_attachment: None,
       label: label!(),
+      multiview_mask: None,
       occlusion_query_set: None,
       timestamp_writes: None,
     })
@@ -248,6 +249,14 @@ impl Renderer {
     }
   }
 
+  fn convert_normalized_coords(run: &parley::Run<[u8; 4]>) -> Vec<vello::NormalizedCoord> {
+    run
+      .normalized_coords()
+      .iter()
+      .map(|coord| coord.to_bits())
+      .collect()
+  }
+
   fn create_render_pipeline(
     device: &wgpu::Device,
     pipeline_layout: &PipelineLayout,
@@ -277,7 +286,7 @@ impl Renderer {
       label: label!(),
       layout: Some(pipeline_layout),
       multisample: MultisampleState::default(),
-      multiview: None,
+      multiview_mask: None,
       primitive: PrimitiveState::default(),
       vertex: VertexState {
         buffers: &[],
@@ -509,6 +518,39 @@ impl Renderer {
     self.frame
   }
 
+  fn media_layout(
+    &mut self,
+    media: &Media,
+    font_size: f32,
+    quantize: bool,
+  ) -> parley::Layout<[u8; 4]> {
+    use parley::{Alignment, AlignmentOptions, StyleProperty, TextWrapMode};
+
+    let mut builder =
+      self
+        .layout_context
+        .ranged_builder(&mut self.font_context, &media.text, 1.0, quantize);
+
+    builder.push_default(StyleProperty::FontSize(font_size));
+    builder.push_default(StyleProperty::FontFamily(media.font_family.clone()));
+    builder.push_default(StyleProperty::FontWeight(media.weight));
+    builder.push_default(StyleProperty::TextWrapMode(TextWrapMode::NoWrap));
+
+    let mut layout = builder.build(&media.text);
+
+    layout.set_alignment(
+      Alignment::Center,
+      AlignmentOptions {
+        align_when_overflowing: true,
+        last_line_alignment: None,
+      },
+    );
+
+    layout.break_all_lines(Some(self.resolution.get() as f32));
+
+    layout
+  }
+
   pub(crate) async fn new(
     format: Option<ImageFormat>,
     present_mode: Option<PresentMode>,
@@ -528,6 +570,7 @@ impl Renderer {
 
     let adapter = instance
       .request_adapter(&RequestAdapterOptions {
+        apply_limit_buckets: false,
         power_preference: PowerPreference::default(),
         force_fallback_adapter: false,
         compatible_surface: surface.as_ref(),
@@ -537,6 +580,7 @@ impl Renderer {
 
     let (device, queue) = adapter
       .request_device(&DeviceDescriptor {
+        experimental_features: ExperimentalFeatures::disabled(),
         label: label!(),
         memory_hints: MemoryHints::Performance,
         required_features: Features::ADDRESS_MODE_CLAMP_TO_BORDER | Features::CLEAR_TEXTURE,
@@ -577,7 +621,7 @@ impl Renderer {
 
     let (tx, error_channel) = mpsc::channel();
 
-    device.on_uncaptured_error(Box::new(move |error| tx.send(error).unwrap()));
+    device.on_uncaptured_error(Arc::new(move |error| tx.send(error).unwrap()));
 
     let filtering_sampler = device.create_sampler(&SamplerDescriptor {
       address_mode_u: AddressMode::Repeat,
@@ -634,9 +678,9 @@ impl Renderer {
       let bind_group_layout = Self::composite_bind_group_layout(&device, uniform_buffer_size);
 
       let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-        bind_group_layouts: &[&bind_group_layout],
+        bind_group_layouts: &[Some(&bind_group_layout)],
+        immediate_size: 0,
         label: label!(),
-        push_constant_ranges: &[],
       });
 
       let render_pipeline = Self::create_render_pipeline(
@@ -680,9 +724,9 @@ impl Renderer {
       let texture_bind_group_layout = Self::field_texture_bind_group_layout(&device);
 
       let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-        bind_group_layouts: &[&bind_group_layout, &texture_bind_group_layout],
+        bind_group_layouts: &[Some(&bind_group_layout), Some(&texture_bind_group_layout)],
+        immediate_size: 0,
         label: label!(),
-        push_constant_ranges: &[],
       });
 
       let render_pipeline = Self::create_render_pipeline(
@@ -786,7 +830,7 @@ impl Renderer {
   pub(crate) fn poll(&self) -> Result {
     self
       .device
-      .poll(wgpu::PollType::Wait)
+      .poll(wgpu::PollType::wait_indefinitely())
       .map(|_poll_status| ())
       .context(error::RenderPoll)
   }
@@ -1015,11 +1059,28 @@ impl Renderer {
       .device
       .create_command_encoder(&CommandEncoderDescriptor::default());
 
-    let frame = self
-      .surface
-      .as_ref()
-      .map(|(surface, _config)| surface.get_current_texture().context(error::CurrentTexture))
-      .transpose()?;
+    let mut reconfigure = false;
+
+    let frame = if let Some((surface, config)) = &self.surface {
+      match surface.get_current_texture() {
+        CurrentSurfaceTexture::Success(frame) => Some(frame),
+        CurrentSurfaceTexture::Suboptimal(frame) => {
+          reconfigure = true;
+          Some(frame)
+        }
+        CurrentSurfaceTexture::Outdated => {
+          surface.configure(&self.device, config);
+          None
+        }
+        CurrentSurfaceTexture::Occluded | CurrentSurfaceTexture::Timeout => None,
+        CurrentSurfaceTexture::Lost => return Err(error::SurfaceLost.build()),
+        CurrentSurfaceTexture::Validation => {
+          return Err(error::SurfaceValidation.build());
+        }
+      }
+    } else {
+      None
+    };
 
     for target in &self.resources().targets {
       encoder.clear_texture(
@@ -1080,7 +1141,12 @@ impl Renderer {
     self.queue.submit([encoder.finish()]);
 
     if let Some(frame) = frame {
-      frame.present();
+      self.queue.present(frame);
+    }
+
+    if reconfigure {
+      let (surface, config) = self.surface.as_ref().unwrap();
+      surface.configure(&self.device, config);
     }
 
     log::trace!(
@@ -1100,7 +1166,7 @@ impl Renderer {
   pub(crate) fn render_field_texture(&mut self, filter: &Filter) -> Result {
     use {
       kurbo::{Affine, Vec2},
-      parley::{Alignment, AlignmentOptions, PositionedLayoutItem, StyleProperty},
+      parley::PositionedLayoutItem,
       peniko::{Brush, Color, Fill, ImageBrush, ImageQuality, ImageSampler},
       vello::{AaConfig, RenderParams},
     };
@@ -1121,33 +1187,12 @@ impl Renderer {
 
     self.vello_scene.reset();
 
-    let mut layout = |font_size| {
-      let mut builder =
-        self
-          .layout_context
-          .ranged_builder(&mut self.font_context, &media.text, 1.0, true);
-      builder.push_default(StyleProperty::FontSize(font_size));
-      builder.push_default(StyleProperty::FontStack(media.font_stack.clone()));
-      builder.push_default(StyleProperty::FontWeight(media.weight));
-      let mut layout = builder.build(&media.text);
-      layout.break_all_lines(None);
-      layout
-    };
-
     let font_size = {
-      let layout = layout(1.0);
+      let layout = self.media_layout(media, 1.0, false);
       self.resolution.get() as f32 / layout.width().max(layout.height()) * media.scale
     };
 
-    let mut layout = layout(font_size);
-
-    layout.align(
-      Some(self.resolution.get() as f32),
-      Alignment::Center,
-      AlignmentOptions {
-        align_when_overflowing: true,
-      },
-    );
+    let layout = self.media_layout(media, font_size, true);
 
     let offset = {
       let resolution = self.resolution.get() as f64;
@@ -1177,7 +1222,7 @@ impl Renderer {
                   .map(|angle| Affine::skew(angle.to_radians().tan().into(), 0.0)),
               )
               .hint(true)
-              .normalized_coords(run.normalized_coords())
+              .normalized_coords(&Self::convert_normalized_coords(run))
               .transform(Affine::translate(offset))
               .draw(
                 Fill::NonZero,
@@ -1240,7 +1285,7 @@ impl Renderer {
   pub(crate) fn render_overlay(&mut self, state: &State, fps: Option<f32>) -> Result {
     use {
       kurbo::{Affine, Rect, Vec2},
-      parley::{Alignment, AlignmentOptions, FontWeight, PositionedLayoutItem, StyleProperty},
+      parley::{FontWeight, PositionedLayoutItem, StyleProperty},
       peniko::{Brush, Color, Fill},
       vello::{AaConfig, RenderParams},
     };
@@ -1325,12 +1370,11 @@ impl Renderer {
       .layout_context
       .ranged_builder(&mut self.font_context, &text, 1.0, true);
     builder.push_default(StyleProperty::FontSize(font_size));
-    builder.push_default(StyleProperty::FontStack(DEFAULT_FONT_STACK));
+    builder.push_default(StyleProperty::FontFamily(DEFAULT_FONT_FAMILY));
     builder.push_default(StyleProperty::FontWeight(FontWeight::LIGHT));
 
     let mut layout = builder.build(&text);
     layout.break_all_lines(None);
-    layout.align(None, Alignment::Start, AlignmentOptions::default());
 
     for line in layout.lines() {
       for item in line.items() {
@@ -1349,13 +1393,13 @@ impl Renderer {
                   .map(|angle| Affine::skew(angle.to_radians().tan().into(), 0.0)),
               )
               .hint(true)
-              .normalized_coords(run.normalized_coords())
+              .normalized_coords(&Self::convert_normalized_coords(run))
               .transform(Affine::translate(Vec2 {
                 x: bounds.x0 + 10.0,
                 y: bounds.y1
                   - 10.0
                   - f64::from(glyph_run.baseline()) * 2.0
-                  - f64::from(run.metrics().descent),
+                  - f64::from(run.font_metrics().descent),
               }))
               .draw(
                 Fill::NonZero,
@@ -1529,19 +1573,17 @@ impl Renderer {
       return;
     }
 
-    let size = u64::from(pipeline.uniform_buffer_stride) * uniforms.len().into_u64();
+    let stride = pipeline.uniform_buffer_stride.into_usize();
 
-    let mut buffer = self
-      .queue
-      .write_buffer_with(&pipeline.uniform_buffer, 0, size.try_into().unwrap())
-      .unwrap();
+    let mut buffer = vec![0; stride * uniforms.len()];
 
-    for (uniforms, dst) in uniforms
-      .iter()
-      .zip(buffer.chunks_mut(pipeline.uniform_buffer_stride.into_usize()))
-    {
+    for (uniforms, dst) in uniforms.iter().zip(buffer.chunks_mut(stride)) {
       uniforms.write(dst);
     }
+
+    self
+      .queue
+      .write_buffer(&pipeline.uniform_buffer, 0, &buffer);
   }
 }
 

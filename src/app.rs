@@ -209,7 +209,7 @@ impl App {
       SupportedBufferSize::Unknown => BufferSize::Default,
     };
 
-    let mut tap = Tap::new(&options, stream_config.sample_rate.0);
+    let mut tap = Tap::new(&options, stream_config.sample_rate);
 
     tap.pause();
 
@@ -402,8 +402,7 @@ impl App {
     let commands = self
       .script
       .as_ref()
-      .map(|script| script.tick(tick))
-      .unwrap_or_default()
+      .map_or_default(|script| script.tick(tick))
       .to_vec();
 
     for CommandEntry { name, command } in commands {
