@@ -109,11 +109,6 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: winit::error::OsError,
   },
-  #[snafu(display("failed to get current texture"))]
-  CurrentTexture {
-    backtrace: Option<Backtrace>,
-    source: wgpu::SurfaceError,
-  },
   #[snafu(display("failed to get default config"))]
   DefaultConfig { backtrace: Option<Backtrace> },
   #[snafu(display("failed to build event loop"))]
@@ -302,6 +297,10 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: io::Error,
   },
+  #[snafu(display("failed to get current texture: surface lost"))]
+  SurfaceLost { backtrace: Option<Backtrace> },
+  #[snafu(display("failed to get current texture: validation error"))]
+  SurfaceValidation { backtrace: Option<Backtrace> },
   #[snafu(display("I/O error creating tempdir"))]
   TempdirIo {
     backtrace: Option<Backtrace>,

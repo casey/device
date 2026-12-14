@@ -2,7 +2,7 @@ use super::*;
 
 #[derive(Debug)]
 pub(crate) struct Media {
-  pub(crate) font_stack: FontStack<'static>,
+  pub(crate) font_family: FontFamily<'static>,
   pub(crate) image: Option<ImageData>,
   pub(crate) position: Vec2f,
   pub(crate) scale: f32,
@@ -11,8 +11,8 @@ pub(crate) struct Media {
 }
 
 impl Media {
-  pub(crate) fn font_stack(mut self, font_stack: FontStack<'static>) -> Self {
-    self.font_stack = font_stack;
+  pub(crate) fn font_family(mut self, font_family: FontFamily<'static>) -> Self {
+    self.font_family = font_family;
     self
   }
 
@@ -53,7 +53,7 @@ impl Media {
 impl Default for Media {
   fn default() -> Self {
     Self {
-      font_stack: DEFAULT_FONT_STACK,
+      font_family: DEFAULT_FONT_FAMILY,
       image: None,
       position: Vec2f::default(),
       scale: 1.0,
