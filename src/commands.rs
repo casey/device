@@ -412,7 +412,7 @@ pub(crate) fn status(state: &mut State) {
 }
 
 pub(crate) fn swap(state: &mut State) {
-  if state.filters.len() > 2 {
+  if state.filters.len() >= 2 {
     let a = state.filters.pop().unwrap();
     let b = state.filters.pop().unwrap();
     state.filters.push(a);
