@@ -362,11 +362,15 @@ pub(crate) fn right(state: &mut State) {
 }
 
 pub(crate) fn rotate_left(state: &mut State) {
-  state.filters.rotate_left(1);
+  if !state.filters.is_empty() {
+    state.filters.rotate_left(1);
+  }
 }
 
 pub(crate) fn rotate_right(state: &mut State) {
-  state.filters.rotate_right(1);
+  if !state.filters.is_empty() {
+    state.filters.rotate_right(1);
+  }
 }
 
 pub(crate) fn samples(state: &mut State) {
