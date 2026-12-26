@@ -122,20 +122,6 @@ impl Capture {
 
       let sound = tap.drain();
       analyzer.update(&sound, done, &state);
-      renderer.render(&analyzer, &state, None)?;
-
-      let tx = tx.clone();
-      renderer.capture(move |image| {
-        if let Err(err) = tx.send(image) {
-          eprintln!("failed to send captured frame: {err}");
-        }
-      })?;
-
-      renderer.poll()?;
-
-      let image = rx.recv().unwrap();
-
-      recorder.frame(frame, image, sound)?;
 
       history.tick(&mut state);
 
@@ -161,6 +147,21 @@ impl Capture {
       }
 
       state.tick(tick);
+
+      renderer.render(&analyzer, &state, None)?;
+
+      let tx = tx.clone();
+      renderer.capture(move |image| {
+        if let Err(err) = tx.send(image) {
+          eprintln!("failed to send captured frame: {err}");
+        }
+      })?;
+
+      renderer.poll()?;
+
+      let image = rx.recv().unwrap();
+
+      recorder.frame(frame, image, sound)?;
     }
 
     progress.finish();
